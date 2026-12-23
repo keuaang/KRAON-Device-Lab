@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KRAON Device Lab | 브라우저 시스템 진단</title>
+<style>
+:root{color-scheme:dark;--bg:#09101a;--card:#111c2c;--border:#25364c;--text:#e9f1fa;--muted:#98a9bd;--accent:#74e7d1}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#173a45,transparent 48%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1110px;margin:0 auto;padding:36px 24px 48px}.bar{display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.025em}.mark{width:34px;height:34px;display:grid;place-items:center;background:var(--accent);color:#092826;border-radius:10px;font-size:18px}.tag{color:var(--accent);font-size:13px}.hero{margin:45px 0 26px;display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,52px);margin:0 0 10px;line-height:1.12;letter-spacing:-.045em}p{margin:0;color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:8px}button{cursor:pointer;border:1px solid var(--border);color:var(--text);font:inherit;font-weight:650;padding:11px 15px;background:var(--card);border-radius:10px}button:hover{border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.primary{background:var(--accent);color:#092826;border-color:var(--accent)}button:disabled{opacity:.5;cursor:wait}.notice{background:#10282c;border:1px solid #256057;border-radius:13px;padding:13px 16px;color:#b8efe4;display:flex;gap:10px;align-items:flex-start;margin-bottom:20px}.overview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 24px}.tile,.panel{border:1px solid var(--border);border-radius:14px;background:var(--card);min-width:0}.tile{padding:17px 18px}.tile span{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}.tile strong{display:block;font-size:23px;line-height:1.2;overflow-wrap:anywhere}.layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}.panel{padding:19px 20px}.panel h2{font-size:17px;display:flex;align-items:center;gap:9px;margin:0 0 9px}.panel h2::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%}dl{margin:0}dl div{display:grid;grid-template-columns:minmax(108px,36%) 1fr;gap:12px;align-items:start;padding:9px 0;border-bottom:1px solid var(--border)}dl div:last-child{border-bottom:none}dt{color:var(--muted);font-size:13px}dd{margin:0;font-size:13px;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.footer{font-size:12px;color:var(--muted);margin:22px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}#status{color:var(--accent)}.benchmark{margin-top:15px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.benchmark p{font-size:13px;margin-top:5px}#benchout{font-size:14px;font-weight:700;color:var(--accent)}@media(max-width:720px){.wrap{padding:23px 16px}.hero{margin-top:32px}.overview{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}.tile{padding:14px}.tile strong{font-size:19px}}@media(max-width:360px){dl div{grid-template-columns:1fr;gap:3px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="bar"><div class="brand"><span class="mark">K</span> KRAON Device Lab</div><div class="tag">v1.0 · Local only</div></header>
+<section class="hero"><div><h1>내 브라우저 환경</h1><p>브라우저가 공개하는 시스템 정보를 한 화면에서 확인해.</p></div><div class="actions"><button id="refresh" class="primary">다시 검사</button><button id="copy">결과 복사</button><button id="download">JSON 저장</button></div></section>
+<div class="notice"><strong>🔒</strong><span>진단 결과는 이 화면에서만 처리되며 서버로 전송되지 않아. 표시된 값은 브라우저에 노출된 정보나 추정치로, 물리 장치 또는 가상 머신 전체 사양과 다를 수 있어.</span></div>
+<section class="overview" aria-label="주요 사양"><div class="tile"><span>논리 CPU</span><strong id="cpu">—</strong></div><div class="tile"><span>메모리 (대략)</span><strong id="ram">—</strong></div><div class="tile"><span>운영체제</span><strong id="os">—</strong></div><div class="tile"><span>화면 (CSS px)</span><strong id="display">—</strong></div></section>
+<section id="panels" class="layout" aria-label="상세 진단"></section>
+<section class="panel benchmark"><div><h2>JavaScript 간단 성능 테스트</h2><p>정수 연산만 약 0.5초 동안 실행해. CPU의 절대 성능이나 실제 코어 수를 나타내지 않아.</p><div id="benchout" aria-live="polite"></div></div><button id="benchmark">테스트 실행</button></section>
+<footer class="footer"><span>실제 CPU 모델, 전체 RAM, VRAM, 디스크 모델 및 가상화 여부는 웹 브라우저만으로 정확히 확인할 수 없어.</span><span id="status" role="status">검사 대기</span></footer>
+</main>
+<noscript>JavaScript를 켜야 진단이 가능해.</noscript>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const NA='확인 불가 / 미지원';
+const val=v=>v===undefined||v===null||v===''?NA:String(v);
+const yes=v=>v===undefined?NA:v?'지원 / 예':'아니요';
+const gb=n=>Number.isFinite(n)?(n/1073741824).toFixed(2)+' GiB':NA;
+const n=navigator;
+let report={},scanId=0;
+function platform(){
+  const hints=n.userAgentData?.platform;
+  if(hints)return hints;
+  const ua=n.userAgent||'';
+  if(/Android/i.test(ua))return 'Android';
+  if(/iPhone|iPad|iPod/i.test(ua))return 'iOS / iPadOS';
+  if(/Windows/i.test(ua))return 'Windows';
+  if(/CrOS/i.test(ua))return 'ChromeOS';
+  if(/Mac OS/i.test(ua))return 'macOS';
+  if(/Linux/i.test(ua))return 'Linux';
+  return n.platform||NA;
+}
+function graphics(){
+  const canvas=document.createElement('canvas');
+  let gl;
+  try{
+    gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    if(!gl)return {'WebGL':'미지원','GPU 렌더러':NA};
+    const info=gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+    const vendor=info?gl.getParameter(info.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR);
+    return {'GPU 렌더러':val(renderer),'GPU 공급업체':val(vendor),'WebGL 버전':val(gl.getParameter(gl.VERSION)),'셰이더 버전':val(gl.getParameter(gl.SHADING_LANGUAGE_VERSION)),'최대 텍스처 크기':val(gl.getParameter(gl.MAX_TEXTURE_SIZE))+' px'};
+  }catch{return {'GPU 렌더러':NA,'WebGL':NA};}
+  finally{if(gl)try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}}
+}
+function render(){
+  $('panels').replaceChildren();
+  for(const [name,fields] of Object.entries(report)){
+    const panel=document.createElement('section'), heading=document.createElement('h2'), dl=document.createElement('dl');
+    panel.className='panel';heading.textContent=name;
+    for(const [key,value] of Object.entries(fields)){
+      const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=key;dd.textContent=val(value);row.append(dt,dd);dl.append(row);
+    }
+    panel.append(heading,dl);$('panels').append(panel);
+  }
+}
+async function scan(){
+  const id=++scanId;
+  $('status').textContent='검사 중…';$('refresh').disabled=true;
+  const conn=n.connection||n.mozConnection||n.webkitConnection;
+  const brands=n.userAgentData?.brands?.map(b=>b.brand+' '+b.version).join(', ');
+  const os=platform(),cpu=n.hardwareConcurrency,ram=n.deviceMemory;
+  const size=screen.width+' × '+screen.height;
+  const data={
+    '프로세서 · 메모리':{'논리 CPU 스레드 (노출값)':cpu?cpu+'개':NA,'장치 메모리 (대략)':ram?ram+' GB (브라우저 보고)':NA,'정확한 CPU 모델':NA,'실제 전체 RAM':NA},
+    '그래픽':graphics(),
+    '운영체제 · 브라우저':{'OS (브라우저 보고)':os,'플랫폼 문자열':val(n.platform),'브라우저 브랜드':val(brands),'사용자 에이전트':val(n.userAgent),'모바일 힌트':yes(n.userAgentData?.mobile),'언어':val(n.language)},
+    '화면 · 입력':{'화면 해상도 (CSS px)':size,'사용 가능 화면 (CSS px)':screen.availWidth+' × '+screen.availHeight,'뷰포트 (CSS px)':innerWidth+' × '+innerHeight,'픽셀 비율':val(devicePixelRatio),'색 심도':screen.colorDepth+' bit','터치 포인트':val(n.maxTouchPoints)},
+    '네트워크':{'온라인 상태 (브라우저 보고)':yes(n.onLine),'유효 연결 유형':val(conn?.effectiveType),'다운링크 추정':conn?.downlink==null?NA:conn.downlink+' Mbps','RTT 추정':conn?.rtt==null?NA:conn.rtt+' ms','데이터 절약 모드':yes(conn?.saveData)},
+    '저장 · 실행 환경':{'사이트 저장소 한도':NA,'사이트 저장소 사용량':NA,'보안 컨텍스트 (HTTPS 등)':yes(isSecureContext),'WebAssembly':yes(typeof WebAssembly!=='undefined'),'WebGPU API':yes(!!n.gpu),'가상화 여부':NA}
+  };
+  try{
+    if(n.storage?.estimate){
+      const storage=await n.storage.estimate();
+      data['저장 · 실행 환경']['사이트 저장소 한도']=gb(storage.quota);
+      data['저장 · 실행 환경']['사이트 저장소 사용량']=gb(storage.usage);
+    }
+  }catch{}
+  if(id!==scanId)return;
+  report=data;
+  $('cpu').textContent=cpu?cpu+' 스레드':NA;
+  $('ram').textContent=ram?ram+' GB':NA;
+  $('os').textContent=os;$('display').textContent=size;
+  render();$('refresh').disabled=false;
+  $('status').textContent='검사 완료';
+}
+const toJSON=()=>JSON.stringify(report,null,2);
+$('refresh').addEventListener('click',scan);
+$('copy').addEventListener('click',async()=>{
+  try{await n.clipboard.writeText(toJSON());$('status').textContent='결과 복사 완료';}
+  catch{$('status').textContent='복사 미지원 — JSON 저장을 이용해 줘.';}
+});
+$('download').addEventListener('click',()=>{
+  const url=URL.createObjectURL(new Blob([toJSON()],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='device-report.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('status').textContent='JSON 저장 요청 완료';
+});
+$('benchmark').addEventListener('click',()=>{
+  const button=$('benchmark');button.disabled=true;$('benchout').textContent='실행 중…';
+  setTimeout(()=>{
+    let x=12345,count=0;const start=performance.now();
+    while(performance.now()-start<500){for(let i=0;i<10000;i++){x=Math.imul(x,1664525)+1013904223|0;}count+=10000;}
+    const elapsed=performance.now()-start;
+    const score=Math.round(count/(elapsed/1000)/1000000);
+    $('benchout').textContent=score.toLocaleString('ko-KR')+' M iterations/s · '+Math.round(elapsed)+' ms';
+    button.disabled=false;
+    // Preserve the result explicitly only after this local, user-initiated test.
+    report['성능 테스트']={'정수 연산':score+' M iterations/s','측정 시간':Math.round(elapsed)+' ms','검증값':x};
+  },20);
+});
+scan();
+</script>
+</body>
+</html>
